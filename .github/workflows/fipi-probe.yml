@@ -1,0 +1,25 @@
+name: FIPI 2027 archive
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/fipi-probe.yml'
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl --fail --location --max-time 90 --retry 2 'https://doc.fipi.ru/ege/demoversii-specifikacii-kodifikatory/2027/inf_11_2027.zip' -o fipi.zip
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('fipi.zip') as z:
+              for f in z.infolist():
+                  print(f.filename, f.file_size)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fipi-2027
+          path: fipi.zip
