@@ -33,5 +33,17 @@ jobs:
               print("Preview:", page.locator("body").inner_text()[:1000])
               links = page.locator("a[href]").evaluate_all("(els) => els.map(e => ({text:e.innerText, url:e.href})).filter(x => x.url.includes('/problem') || x.url.includes('/test'))")
               print("Task links:", json.dumps(links[:15], ensure_ascii=False))
+              variants = [x["url"] for x in links if "/test?id=" in x["url"]]
+              if not variants:
+                  raise RuntimeError("No public variants found")
+              response = page.goto(variants[0], wait_until="domcontentloaded", timeout=45000)
+              page.wait_for_timeout(5000)
+              print("Variant HTTP:", response.status if response else None)
+              print("Variant title:", page.title())
+              print("Variant text length:", len(page.locator("body").inner_text()))
+              print("DOM counts:", json.dumps(page.evaluate("""() => Object.fromEntries(['.prob_maindiv','.prob_text','.prob_nums','.solution','.answer','img','a[href]'].map(s=>[s,document.querySelectorAll(s).length]))""")))
+              print("Task metadata:", json.dumps(page.locator("a[href]").evaluate_all("(els) => els.map(e=>({url:e.href,text:e.innerText.slice(0,40)})).filter(x=>x.url.includes('/problem') || /\\.(txt|xlsx|docx|csv|zip)(\\?|$)/i.test(x.url)).slice(0,60)"),ensure_ascii=False))
+              print("Answer markers:", page.get_by_text("Ответ:", exact=False).count())
+              print("Solution markers:", page.get_by_text("Решение:", exact=False).count())
               browser.close()
           PY
