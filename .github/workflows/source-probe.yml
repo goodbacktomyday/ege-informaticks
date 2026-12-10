@@ -9,7 +9,7 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/setup-python@v5
         with:
@@ -44,6 +44,15 @@ jobs:
               print("DOM counts:", json.dumps(page.evaluate("""() => Object.fromEntries(['.prob_maindiv','.prob_text','.prob_nums','.solution','.answer','img','a[href]'].map(s=>[s,document.querySelectorAll(s).length]))""")))
               print("Task metadata:", json.dumps(page.locator("a[href]").evaluate_all("(els) => els.map(e=>({url:e.href,text:e.innerText.slice(0,40)})).filter(x=>x.url.includes('/problem') || /\\.(txt|xlsx|docx|csv|zip)(\\?|$)/i.test(x.url)).slice(0,60)"),ensure_ascii=False))
               print("Answer markers:", page.get_by_text("Ответ:", exact=False).count())
+              print("Task structure:", json.dumps(page.locator(".prob_maindiv").evaluate_all("""els => els.map((e,i)=>({number:i+1, id:e.querySelector('a[href*="/problem"]')?.href, classes:[...e.children].map(c=>c.className), textLength:e.innerText.length, images:e.querySelectorAll('img').length, files:[...e.querySelectorAll('a[href]')].map(a=>a.href).filter(u=>u.includes('/doc/'))}))"""),ensure_ascii=False))
+              for url in variants[1:15]:
+                  try:
+                      response = page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                      page.locator(".prob_maindiv").first.wait_for(timeout=15000)
+                      print("Variant catalog:", json.dumps({"url":url,"title":page.title(),"tasks":page.locator(".prob_maindiv").evaluate_all("""els=>els.map((e,i)=>({number:i+1,url:e.querySelector('a[href*="/problem"]')?.href||null}))""")},ensure_ascii=False))
+                      page.wait_for_timeout(2000)
+                  except Exception as exc:
+                      print("Variant error:", url, str(exc)[:200])
               print("Solution markers:", page.get_by_text("Решение:", exact=False).count())
               browser.close()
           PY
